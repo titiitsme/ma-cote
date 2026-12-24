@@ -179,3 +179,71 @@ const dessinAvant=draw;
 draw=function(){dessinAvant();decorer();graphique()};
 if(D.length)draw();
 </script>
+<style>
+body{background:radial-gradient(circle at 10% 0,#12365e,transparent 45%),radial-gradient(circle at 100% 55%,#0e2a4d,transparent 40%),#000 fixed;min-height:100vh}
+.tabs button,.box,.line .row,.star,.etat span,select,input{background:linear-gradient(145deg,#ffffff24,#ffffff08 45%,#ffffff14)!important;-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);border:1px solid #ffffff33!important;border-radius:22px!important;box-shadow:inset 0 1px 0 #ffffff66,inset 0 -1px 0 #ffffff1a,0 8px 24px #0008!important}
+.tabs button[aria-pressed=true],.star.on,.etat span.ouvert{border-color:#8cc8ff!important;box-shadow:inset 0 1px 0 #fff9,0 0 14px #4da3ffaa!important}
+.filtres{display:flex;gap:10px;margin-top:12px}
+select{flex:1;min-width:0;font:inherit;color:#fff;padding:10px 12px}
+.titre{margin:22px 0 0;color:var(--up)}
+</style>
+<script>
+let tri="vrac",genre="Tous",jour=false;
+const ORDRE=["ETF","Action","Indice","Matière","Obligation"];
+const trouver=t=>D.find(d=>d.t==t);
+const genreDe=d=>d.k||"Action";
+const unite=(el,d)=>{if(!d.u||d.u=="€")return;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())n.nodeValue=n.nodeValue.replace(/€/g,d.u)};
+
+function ranger(){
+ const zone=$("#list");if(!zone)return;
+ zone.querySelectorAll(".titre").forEach(x=>x.remove());
+ const l=[...zone.querySelectorAll(".line")].map(el=>({el,d:trouver(el.querySelector(".row").dataset.t)}));
+ l.forEach(x=>{unite(x.el,x.d);x.el.style.display=genre=="Tous"||genreDe(x.d)==genre?"":"none"});
+ if(tri=="haut"||tri=="bas")l.sort((a,b)=>(last(a.d)-last(b.d))*(tri=="bas"?1:-1));
+ if(tri=="type")l.sort((a,b)=>ORDRE.indexOf(genreDe(a.d))-ORDRE.indexOf(genreDe(b.d)));
+ let avant="";
+ l.forEach(x=>{const k=genreDe(x.d);if(tri=="type"&&k!=avant&&x.el.style.display!="none"){zone.insertAdjacentHTML("beforeend",`<h3 class="titre">${k}</h3>`);avant=k}zone.append(x.el)});
+}
+const listeV2=list;
+list=function(){listeV2();ranger()};
+
+const dessinV2=draw;
+draw=function(){
+ const d=sel&&trouver(sel);
+ if(!d){jour=false;dessinV2();
+  if(tab=="Portefeuille")document.querySelectorAll("#view .row").forEach(r=>unite(r,trouver(r.dataset.t)));
+  else if($("#list")){
+   const opt=(l,v)=>l.map(([a,b])=>`<option value="${a}"${a==v?" selected":""}>${b}</option>`).join("");
+   $("#list").insertAdjacentHTML("beforebegin",`<div class="filtres"><select id="genre" aria-label="Type">${opt([["Tous","Tous les types"],...ORDRE.map(k=>[k,k])],genre)}</select><select id="tri" aria-label="Tri">${opt([["vrac","En vrac"],["type","Par type"],["bas","Prix croissant"],["haut","Prix décroissant"]],tri)}</select></div>`);
+  }
+  return}
+ const {h,d:dates}=d,periode=per,oblig=d.k=="Obligation",seance=!oblig&&d.j&&d.j.length>1;
+ const veille=h[h.length-2],enJour=jour&&seance;
+ if(oblig)per=252;
+ if(enJour){d.h=d.j;d.d=d.jt;per=d.j.length}
+ dessinV2();
+ const heures=d.d.slice(-per);
+ d.h=h;d.d=dates;per=periode;
+ const boite=$("#view .box"),svg=boite.querySelector(".chart"),boutons=boite.querySelector(".tabs");
+ const heure=t=>new Date(t*1000).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+ if(oblig){boutons.style.display="none"}
+ else{
+  if(seance)boutons.insertAdjacentHTML("afterbegin",`<button data-jour aria-pressed="${enJour}">1 j</button>`);
+  if(enJour){boutons.querySelectorAll("[data-per]").forEach(b=>b.setAttribute("aria-pressed","false"));
+   const x=svg.querySelectorAll("text[y='184']");
+   [0,Math.round((heures.length-1)/2),heures.length-1].forEach((i,k)=>x[k].textContent=heure(heures[i]));}
+ }
+ if(veille!=null)svg.insertAdjacentHTML("beforebegin",`<div>${oblig?"Mois précédent":"Clôture précédente"} : <b>${eur(veille)}</b></div>`);
+ const valeurs=(enJour?d.j:d.h).slice(-heures.length),n=valeurs.length-1;
+ const bulle=e=>{const c=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n,Math.round(((e.clientX-c.left)/c.width*320-52)/262*n)));
+  const quand=enJour?heure(heures[i]):new Date(heures[i]*1000).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+  boite.querySelector(".tip").textContent=quand+" · "+eur(valeurs[i]).replace("€",d.u||"€")};
+ svg.addEventListener("pointerdown",bulle);svg.addEventListener("pointermove",bulle);
+ unite(boite,d);
+ if(d.k&&d.k!="Action"&&d.k!="ETF")$("#view form").style.display="none";
+};
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if("jour"in b.dataset){jour=true;draw()}else if(b.dataset.per||b.dataset.t||"back"in b.dataset)jour=false},true);
+document.addEventListener("change",e=>{if(e.target.id=="tri")tri=e.target.value;else if(e.target.id=="genre")genre=e.target.value;else return;list()});
+if(D.length)draw();
+</script>
