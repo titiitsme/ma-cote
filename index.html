@@ -96,3 +96,86 @@ catch(e){$("#maj").textContent="Cours indisponibles pour le moment."}}
 charger();setInterval(charger,300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)charger()});
 </script></body></html>
+  <style>
+.line{display:flex;gap:8px;margin-top:18px}
+.line .row{margin-top:0;flex:1;min-width:0}
+.row svg.spark{width:56px;height:28px;flex:none;margin:0 8px}
+.star{width:48px;font-size:1.3rem;border:1px solid #4da3ff66;border-radius:10px;background:none}
+.star.on{color:#4da3ff;border-color:#4da3ff;box-shadow:0 0 10px #4da3ff88}
+.etat{display:flex;gap:8px;margin-bottom:16px;font-size:.8rem}
+.etat span{flex:1;text-align:center;padding:8px;border:1px solid var(--line);border-radius:10px;color:var(--mute)}
+.etat span.ouvert{color:#fff;border-color:#4da3ff;box-shadow:0 0 10px #4da3ff88}
+.chart{touch-action:pan-y}
+.tip{text-align:center;color:var(--up);min-height:2em}
+</style>
+<script>
+function ouverte(zone,debut,fin){
+ const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:zone,weekday:"short",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+ const m=p.hour*60+ +p.minute, ferie=(p.month=="12"&&p.day=="25")||(p.month=="1"&&p.day=="1");
+ return !ferie&&p.weekday!="Sat"&&p.weekday!="Sun"&&m>=debut&&m<fin;
+}
+const bandeau=document.createElement("div");
+bandeau.className="etat";
+$("#maj").after(bandeau);
+function etat(){
+ bandeau.innerHTML=[["Paris",ouverte("Europe/Paris",540,1050)],["New York",ouverte("America/New_York",570,960)]].map(([n,o])=>`<span class="${o?"ouvert":""}">${n} : ${o?"ouverte":"fermée"}</span>`).join("");
+}
+etat();setInterval(etat,60000);
+
+function decorer(){
+ document.querySelectorAll("#view .row:not([data-deco])").forEach(r=>{
+  r.dataset.deco=1;
+  const t=r.dataset.t,h=D.find(d=>d.t==t).h.slice(-22);
+  const min=Math.min(...h),max=Math.max(...h);
+  const pts=h.map((v,i)=>i/(h.length-1)*56+","+(26-(v-min)/(max-min||1)*24)).join(" ");
+  r.lastElementChild.insertAdjacentHTML("beforebegin",`<svg class="spark" viewBox="0 0 56 28" style="margin-left:auto"><polyline points="${pts}" style="fill:none;stroke:var(--${h[h.length-1]<h[0]?"down":"up"});stroke-width:1.5"/></svg>`);
+  const ligne=document.createElement("div");
+  ligne.className="line";
+  r.before(ligne);ligne.append(r);
+  const fav=st.fav.includes(t);
+  ligne.insertAdjacentHTML("beforeend",`<button class="star ${fav?"on":""}" data-star="${t}" aria-label="Favori">${fav?"★":"☆"}</button>`);
+ });
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-star]");if(!b)return;
+ const t=b.dataset.star;
+ st.fav=st.fav.includes(t)?st.fav.filter(x=>x!=t):[...st.fav,t];
+ save();draw();
+});
+
+let vu="";
+function graphique(){
+ const svg=$("#view .chart");
+ if(!sel){vu="";return}
+ if(!svg)return;
+ const d=D.find(x=>x.t==sel),h=d.h.slice(-per),dates=d.d.slice(-h.length);
+ const min=Math.min(...h),max=Math.max(...h),n=h.length-1;
+ const courbe=svg.querySelector("polyline");
+ if(vu!=sel+per){
+  vu=sel+per;
+  courbe.setAttribute("pathLength","1");
+  courbe.style.strokeDasharray="1";
+  courbe.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:900,easing:"ease-out"});
+ }
+ svg.insertAdjacentHTML("beforeend",`<line y1="12" y2="162" style="stroke:#fff;display:none"/><circle r="5" style="fill:#fff;display:none"/>`);
+ svg.insertAdjacentHTML("afterend",`<div class="tip">Glisse ton doigt sur la courbe</div>`);
+ const trait=svg.lastElementChild.previousElementSibling,point=svg.lastElementChild;
+ const montrer=e=>{
+  const c=svg.getBoundingClientRect();
+  const i=Math.max(0,Math.min(n,Math.round(((e.clientX-c.left)/c.width*320-52)/262*n)));
+  const x=52+i/n*262,y=12+(max-h[i])/(max-min||1)*150;
+  trait.setAttribute("x1",x);trait.setAttribute("x2",x);
+  point.setAttribute("cx",x);point.setAttribute("cy",y);
+  trait.style.display=point.style.display="";
+  svg.nextElementSibling.textContent=new Date(dates[i]*1000).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+" · "+eur(h[i]);
+ };
+ svg.addEventListener("pointerdown",montrer);
+ svg.addEventListener("pointermove",montrer);
+}
+
+const listeAvant=list;
+list=function(){listeAvant();decorer()};
+const dessinAvant=draw;
+draw=function(){dessinAvant();decorer();graphique()};
+if(D.length)draw();
+</script>
