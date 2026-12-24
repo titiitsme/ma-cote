@@ -261,3 +261,26 @@ body .etat span.ouvert{color:#4da3ff}
 .etat span::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:currentColor}
 .etat span.ouvert::before{box-shadow:0 0 6px #4da3ff,0 0 12px #4da3ff}
 </style>
+<script>
+function courbePortefeuille(){
+ if(sel||tab!="Portefeuille")return;
+ const pos=D.filter(d=>st.pos[d.t]);
+ const boite=$("#view .box");
+ if(!pos.length||!boite)return;
+ const jour=t=>Math.floor(t/86400);
+ const debut=Math.max(...pos.map(d=>jour(d.d[0])));
+ const jours=[...new Set(pos.flatMap(d=>d.d.map(jour)))].filter(j=>j>=debut).sort((a,b)=>a-b);
+ if(jours.length<2)return;
+ const series=pos.map(d=>{let i=0;const q=st.pos[d.t].q;return jours.map(j=>{while(i+1<d.d.length&&jour(d.d[i+1])<=j)i++;return q*d.h[i]})});
+ const v=jours.map((_,k)=>series.reduce((s,x)=>s+x[k],0));
+ const paye=pos.reduce((s,d)=>s+st.pos[d.t].q*st.pos[d.t].a,0);
+ const min=Math.min(...v,paye),max=Math.max(...v,paye),n=v.length-1;
+ const X=i=>52+i/n*262,Y=x=>12+(max-x)/(max-min||1)*150;
+ const axe=[max,(max+min)/2,min].map(x=>`<line x1="52" x2="314" y1="${Y(x)}" y2="${Y(x)}"/><text x="46" y="${Y(x)+4}" text-anchor="end">${Math.round(x)} €</text>`).join("");
+ const dates=[0,n].map((i,k)=>`<text x="${X(i)}" y="184" text-anchor="${k?"end":"start"}">${new Date(jours[i]*86400000).toLocaleDateString("fr-FR",{month:"short",year:"2-digit"})}</text>`).join("");
+ boite.insertAdjacentHTML("afterend",`<div class="box"><b>Évolution sur la période</b><svg class="chart" viewBox="0 0 320 190">${axe}${dates}<line x1="52" x2="314" y1="${Y(paye)}" y2="${Y(paye)}" style="stroke:#fff;stroke-dasharray:4"/><polyline points="${v.map((x,i)=>X(i)+","+Y(x)).join(" ")}" style="fill:none;stroke:#4da3ff;stroke-width:2"/></svg><small>Pointillés : ce que tu as payé</small></div>`);
+}
+const dessinV3=draw;
+draw=function(){dessinV3();courbePortefeuille()};
+if(D.length)draw();
+</script>
