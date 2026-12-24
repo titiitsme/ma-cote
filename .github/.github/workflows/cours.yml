@@ -1,0 +1,24 @@
+name: Cours
+on:
+  schedule:
+    - cron: "7,22,37,52 7-17 * * 1-5"
+  workflow_dispatch:
+  push:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 fetch.py && mkdir site && cp index.html data.json site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
