@@ -284,3 +284,64 @@ const dessinV3=draw;
 draw=function(){dessinV3();courbePortefeuille()};
 if(D.length)draw();
 </script>
+<style>
+.paris b.solde{font-size:1.6rem}
+.piece{display:inline-block;width:18px;height:18px;border-radius:50%;background:#4da3ff;box-shadow:inset 0 0 0 3px #bfe0ff,0 0 8px #4da3ff;vertical-align:-3px;margin-left:6px}
+.choix{display:flex;gap:10px;margin:12px 0}
+.choix button{flex:1;font-size:1.4rem}
+.choix button[aria-pressed=true]{background:#4da3ff!important;color:#000}
+.paris>button{width:100%;margin-top:8px}
+</style>
+<script>
+if(st.coins==null){st.coins=100;st.bets=[];save()}
+let choix=null,pour=null;
+const dateParis=t=>new Date(t).toLocaleDateString("sv-SE",{timeZone:"Europe/Paris"});
+
+function resoudre(){
+ const auj=dateParis(Date.now());
+ const heure=+new Date().toLocaleTimeString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit"}).slice(0,2);
+ st.bets.filter(p=>!p.fini).forEach(p=>{
+  const d=D.find(x=>x.t==p.t);if(!d)return;
+  const i=d.d.findIndex(t=>dateParis(t*1000)>p.le);
+  if(i<1)return;
+  const jour=dateParis(d.d[i]*1000);
+  if(jour>auj||(jour==auj&&heure<23))return;
+  const ecart=d.h[i]-d.h[i-1];
+  p.fini=jour;
+  p.res=ecart==0?"remboursé":(ecart>0)==(p.sens=="haut")?"gagné":"perdu";
+  st.coins+=p.res=="gagné"?2:p.res=="remboursé"?1:0;
+  save();
+ });
+}
+
+function blocParis(){
+ resoudre();
+ const d=sel&&D.find(x=>x.t==sel);
+ if(d&&d.k=="Obligation")return;
+ if(!d&&tab!="Portefeuille")return;
+ if(pour!=sel){pour=sel;choix=null}
+ let h=`<div class="box paris"><div>Paris · <b class="solde">${st.coins}</b><span class="piece"></span></div>`;
+ if(d){
+  const p=st.bets.find(x=>x.t==sel&&!x.fini);
+  if(p)h+=`<p>Pari en cours : ${p.sens=="haut"?"▲ hausse":"▼ baisse"}. Résultat après la prochaine séance.</p>`;
+  else h+=`<p>À la prochaine séance, ${d.n} va…</p><div class="choix"><button data-sens="haut" aria-pressed="${choix=="haut"}">▲</button><button data-sens="bas" aria-pressed="${choix=="bas"}">▼</button></div><button data-valider ${!choix||st.coins<1?"disabled":""}>Valider (1 pièce)</button>`;
+ }else{
+  h+=st.bets.slice(-10).reverse().map(p=>`<div>${p.t} ${p.sens=="haut"?"▲":"▼"} : ${p.fini?p.res+(p.res=="gagné"?" (+2 pièces)":""):"en cours"}</div>`).join("")||"<p>Aucun pari. Ouvre une action pour jouer.</p>";
+ }
+ h+=`<button data-plus>+ 100 pièces</button></div>`;
+ $("#view").insertAdjacentHTML("beforeend",h);
+}
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.sens)choix=b.dataset.sens;
+ else if("plus"in b.dataset){st.coins+=100;save()}
+ else if("valider"in b.dataset&&choix&&st.coins>0){st.coins--;st.bets.push({t:sel,sens:choix,le:dateParis(Date.now())});choix=null;save()}
+ else return;
+ draw();
+});
+
+const dessinV4=draw;
+draw=function(){dessinV4();blocParis()};
+if(D.length)draw();
+</script>
