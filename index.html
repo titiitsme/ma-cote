@@ -419,3 +419,15 @@ h1 img.bonhomme{height:56px;width:auto;margin-left:8px;vertical-align:middle}
 <script>
 $("h1 .logo").outerHTML='<img class="bonhomme" src="https://raw.githubusercontent.com/titiitsme/ma-cote/main/logo.png" alt="">';
 </script>
+<style>
+#palmares li{cursor:pointer;align-items:center;padding:12px 4px;border-bottom:1px solid #232327}
+#palmares li span::after{content:" ›";color:#9a9aa2}
+</style>
+<script>
+$("#palmares").addEventListener("click",e=>{
+ const li=e.target.closest("li");if(!li)return;
+ tab="Marché";sel=li.querySelector("b").textContent;q="";jour=false;
+ $("#menu").classList.remove("ouvert");
+ draw();scrollTo(0,0);
+});
+</script>
