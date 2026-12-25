@@ -413,3 +413,9 @@ $("#fermer").onclick=()=>$("#menu").classList.remove("ouvert");
 $("#burger").innerHTML='<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M3 4h24M3 12h24M3 20h24"/></svg>';
 $("#menu").insertAdjacentHTML("beforeend",[["Actions","https://www.boursorama.com/bourse/actions/"],["ETF","https://www.boursorama.com/bourse/trackers"]].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n} sur Boursorama ↗</a>`).join(""));
 </script>
+<style>
+h1 img.bonhomme{height:56px;width:auto;margin-left:8px;vertical-align:middle}
+</style>
+<script>
+$("h1 .logo").outerHTML='<img class="bonhomme" src="https://raw.githubusercontent.com/titiitsme/ma-cote/main/logo.png" alt="">';
+</script>
