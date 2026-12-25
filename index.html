@@ -380,3 +380,26 @@ document.addEventListener("click",e=>{
 });
 if(D.length)draw();
 </script>
+  <style>
+#burger{float:left;margin-right:12px;padding:6px 12px}
+#menu{position:fixed;z-index:40;inset:0 auto 0 0;width:82%;max-width:320px;overflow:auto;background:#0c0c0e;border-right:1px solid #4da3ff66;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 30px;transform:translateX(-105%);transition:transform .25s}
+#menu.ouvert{transform:none}
+#menu a,#menu summary{display:block;color:#fff;text-decoration:none;padding:14px 0;border-bottom:1px solid #232327}
+#menu li{display:flex;justify-content:space-between;list-style:none;padding:6px 0}
+#menu ul{padding:0}
+</style>
+<script>
+$("main").insertAdjacentHTML("afterbegin",`<button id="burger" aria-label="Menu">☰</button>`);
+document.body.insertAdjacentHTML("beforeend",`<nav id="menu" aria-label="Menu principal"><button id="fermer">✕ Fermer</button>
+<details><summary>Palmarès du jour</summary><div id="palmares"></div></details>
+<a href="https://www.boursorama.com/bourse/actualites/" target="_blank" rel="noopener">Actualités Boursorama ↗</a>
+<a href="https://www.boursorama.com/bourse/actions/palmares/france/" target="_blank" rel="noopener">Palmarès Boursorama ↗</a>
+<a href="https://www.boursorama.com/bourse/forum/" target="_blank" rel="noopener">Forum Boursorama ↗</a></nav>`);
+function palmares(){
+ const l=D.filter(d=>(!d.k||d.k=="Action"||d.k=="ETF")&&d.h.length>1).map(d=>({t:d.t,v:(last(d)/d.h[d.h.length-2]-1)*100})).sort((a,b)=>b.v-a.v);
+ const liste=x=>`<ul>${x.map(a=>`<li><b>${a.t}</b><span class="${a.v<0?"down":"up"}">${a.v.toFixed(2).replace(".",",")} %</span></li>`).join("")}</ul>`;
+ $("#palmares").innerHTML="<p>Plus fortes hausses</p>"+liste(l.filter(a=>a.v>0).slice(0,5))+"<p>Plus fortes baisses</p>"+liste(l.filter(a=>a.v<0).slice(-5).reverse());
+}
+$("#burger").onclick=()=>{palmares();$("#menu").classList.add("ouvert")};
+$("#fermer").onclick=()=>$("#menu").classList.remove("ouvert");
+</script>
