@@ -61,6 +61,7 @@ input{width:100%}
 .feu{font-size:.75rem;margin-left:4px}
 .stats{display:flex;gap:8px;text-align:center;margin:12px 0}.stats div{flex:1}.stats b{display:block;font-size:1.4rem}
 /* Menu */
+#zoneParis .box{margin:12px 0}
 #burger{float:right;padding:10px}
 #burger svg{display:block;width:30px;height:24px;stroke:#fff;stroke-width:4;stroke-linecap:round}
 #menu{position:fixed;z-index:40;inset:0 0 0 auto;width:82%;max-width:320px;overflow:auto;background:#0c0c0e;border-left:1px solid #4da3ff66;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 30px;transform:translateX(105%);transition:transform .25s}
@@ -88,6 +89,7 @@ input{width:100%}
 </main>
 <nav id="menu" aria-label="Menu principal">
 <button id="fermer">✕ Fermer</button>
+<details><summary>Paris <span class="piece"></span></summary><div id="zoneParis"></div></details>
 <details><summary>Palmarès du jour</summary><div id="palmares"></div></details>
 <div id="liens"></div>
 </nav>
@@ -156,7 +158,7 @@ function duel(moi,nb){
 <div class="legende"><span><i style="background:#4da3ff"></i>${moi.t} : ${nombre(a[n])} %</span><span><i style="background:#ffb020"></i>${r.t} : ${nombre(b[n])} %</span></div><b>${a[n]>=b[n]?moi.t:r.t} gagne le duel</b>`;
   }
  }
- return `<div class="box duel">⚔️ Duel<select id="rival" aria-label="Comparer avec"><option value="">Comparer avec…</option>${autres.map(d=>`<option value="${d.t}"${d.t==rival?" selected":""}>${d.n}</option>`).join("")}</select>${corps}</div>`;
+ return `<div class="box duel">Duel<select id="rival" aria-label="Comparer avec"><option value="">Comparer avec…</option>${autres.map(d=>`<option value="${d.t}"${d.t==rival?" selected":""}>${d.n}</option>`).join("")}</select>${corps}</div>`;
 }
 function camembert(pos){
  const total=pos.reduce((s,d)=>s+st.pos[d.t].q*last(d),0);
@@ -242,7 +244,7 @@ function vuePortefeuille(v){
  const pos=D.filter(d=>st.pos[d.t]);
  let valeur=0,cout=0;
  pos.forEach(d=>{valeur+=st.pos[d.t].q*last(d);cout+=st.pos[d.t].q*st.pos[d.t].a});
- v.innerHTML=(pos.length?`<div class="box">Valeur totale<div class="big">${prix(valeur)}</div>${prix(valeur-cout)} ${cout?pct(valeur,cout):""}</div>${camembert(pos)}${courbePortefeuille(pos)}${duel(monPortefeuille(),252)}${pos.map(ligne).join("")}<br>`:"<p>Ouvre une action et saisis ton achat pour voir ton gain ou ta perte.</p>")+blocParis();
+ v.innerHTML=(pos.length?`<div class="box">Valeur totale<div class="big">${prix(valeur)}</div>${prix(valeur-cout)} ${cout?pct(valeur,cout):""}</div>${courbePortefeuille(pos)}${camembert(pos)}${pos.map(ligne).join("")}<br>${duel(monPortefeuille(),252)}`:"<p>Ouvre une action et saisis ton achat pour voir ton gain ou ta perte.</p>");
 }
 
 /* ---------- Paris (pièces virtuelles) ---------- */
@@ -277,6 +279,7 @@ function blocParis(d){
 function draw(){
  $("#onglets").innerHTML=["Marché","Favoris","Portefeuille"].map(n=>bouton(`data-tab="${n}"`,n,n==tab)).join("");
  resoudre();
+ $("#zoneParis").innerHTML=blocParis();
  const v=$("#view"),d=sel&&trouver(sel);
  if(d)return vueFiche(v,d);
  vu="";
