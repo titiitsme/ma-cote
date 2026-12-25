@@ -403,3 +403,13 @@ function palmares(){
 $("#burger").onclick=()=>{palmares();$("#menu").classList.add("ouvert")};
 $("#fermer").onclick=()=>$("#menu").classList.remove("ouvert");
 </script>
+<style>
+#burger{float:right;margin:0;padding:10px}
+#burger svg{display:block;width:30px;height:24px;stroke:#fff;stroke-width:4;stroke-linecap:round}
+#menu{inset:0 0 0 auto;border-right:0;border-left:1px solid #4da3ff66;transform:translateX(105%)}
+#menu.ouvert{transform:none}
+</style>
+<script>
+$("#burger").innerHTML='<svg viewBox="0 0 30 24" aria-hidden="true"><path d="M3 4h24M3 12h24M3 20h24"/></svg>';
+$("#menu").insertAdjacentHTML("beforeend",[["Actions","https://www.boursorama.com/bourse/actions/"],["ETF","https://www.boursorama.com/bourse/trackers"]].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n} sur Boursorama ↗</a>`).join(""));
+</script>
