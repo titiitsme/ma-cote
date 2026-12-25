@@ -361,3 +361,22 @@ document.addEventListener("input",e=>{
  setTimeout(()=>c.remove(),3500);
 });
 </script>
+  <script>
+const dejaCommence=p=>D.find(d=>d.t==p.t).d.some(t=>dateParis(t*1000)>p.le);
+const dessinV5=draw;
+draw=function(){
+ dessinV5();
+ const boite=$("#view .paris");
+ if(!sel||!boite)return;
+ boite.querySelector("[data-plus]").remove();
+ const p=st.bets.find(x=>x.t==sel&&!x.fini);
+ if(p&&!dejaCommence(p))boite.insertAdjacentHTML("beforeend",`<button data-annuler>Annuler le pari</button>`);
+};
+document.addEventListener("click",e=>{
+ if(!e.target.closest("[data-annuler]"))return;
+ const i=st.bets.findIndex(x=>x.t==sel&&!x.fini);
+ if(i<0||dejaCommence(st.bets[i]))return;
+ st.bets.splice(i,1);st.coins++;save();draw();
+});
+if(D.length)draw();
+</script>
