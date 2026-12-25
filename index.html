@@ -434,3 +434,11 @@ $("#palmares").addEventListener("click",e=>{
   <style>
 #fermer{display:block;width:100%;padding:16px;margin-bottom:12px;font-size:1.1rem;text-align:right}
 </style>
+  <style>
+#voile{position:fixed;inset:0;z-index:39;background:#0008;cursor:pointer;display:none}
+#menu.ouvert~#voile{display:block}
+</style>
+<script>
+$("#menu").insertAdjacentHTML("afterend",'<div id="voile"></div>');
+$("#voile").onclick=()=>$("#menu").classList.remove("ouvert");
+</script>
