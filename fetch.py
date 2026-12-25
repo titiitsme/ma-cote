@@ -10,6 +10,7 @@ LISTE = (
 + groupe("Indice", "pts", "^FCHI|CAC40|CAC 40;^STOXX50E|SX5E|Euro Stoxx 50;^GDAXI|DAX|DAX (Allemagne);^FTSE|FTSE|FTSE 100 (Londres);^GSPC|SP500|S&P 500;^IXIC|NASDAQ|Nasdaq;^DJI|DOW|Dow Jones;^N225|NIKKEI|Nikkei 225;^HSI|HSI|Hang Seng")
 + groupe("Matière", "$", "BZ=F|BRENT|Pétrole Brent (baril);CL=F|WTI|Pétrole WTI (baril);GC=F|OR-G|Or (once);SI=F|ARGENT|Argent (once)")
 )
+LISTE += groupe("Action", "€", "INTC|INTC|Intel;ORCL|ORCL|Oracle;ADBE|ADBE|Adobe;UBER|UBER|Uber;PYPL|PYPL|PayPal;SPOT|SPOT|Spotify;SBUX|SBUX|Starbucks;WMT|WMT|Walmart;PFE|PFE|Pfizer;LLY|LLY|Eli Lilly;XOM|XOM|ExxonMobil;BA|BA|Boeing;F|F|Ford;MA|MA|Mastercard;KER.PA|KER|Kering;BN.PA|BN|Danone;CS.PA|CS|AXA;GLE.PA|GLE|Société Générale;ACA.PA|ACA|Crédit Agricole;DG.PA|DG|Vinci;ENGI.PA|ENGI|Engie;ORA.PA|ORA|Orange;CA.PA|CA|Carrefour;ML.PA|ML|Michelin;SAF.PA|SAF|Safran;CAP.PA|CAP|Capgemini;UBI.PA|UBI|Ubisoft;SAP.DE|SAP|SAP;SIE.DE|SIE|Siemens;BMW.DE|BMW|BMW;ADS.DE|ADS|Adidas;RACE.MI|RACE|Ferrari")
 OBLIGATIONS = {"US10":("IRLTLT01USM156N","États-Unis"), "DE10":("IRLTLT01DEM156N","Allemagne"),
   "JP10":("IRLTLT01JPM156N","Japon"), "IN10":("INDIRLTLT01STM","Inde"), "GB10":("IRLTLT01GBM156N","Royaume-Uni"),
   "FR10":("IRLTLT01FRM156N","France"), "IT10":("IRLTLT01ITM156N","Italie"), "CA10":("IRLTLT01CAM156N","Canada")}
