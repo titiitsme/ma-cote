@@ -345,3 +345,19 @@ const dessinV4=draw;
 draw=function(){dessinV4();blocParis()};
 if(D.length)draw();
 </script>
+  <style>
+#coeur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000c;pointer-events:none}
+#coeur svg{width:75%;max-width:320px;height:auto;fill:#ff1f4b;filter:drop-shadow(0 0 25px #ff1f4b)}
+</style>
+<script>
+document.addEventListener("input",e=>{
+ if(e.target.id!="q"||document.getElementById("coeur"))return;
+ const mot=e.target.value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+ if(mot!="elyna")return;
+ e.target.blur();
+ document.body.insertAdjacentHTML("beforeend",`<div id="coeur"><svg viewBox="0 0 24 24"><path d="M12 21C5 15.5 2 12.3 2 8.5C2 5.4 4.4 3 7.5 3C9.3 3 11 4 12 5.5C13 4 14.7 3 16.5 3C19.6 3 22 5.4 22 8.5C22 12.3 19 15.5 12 21Z"/></svg></div>`);
+ const c=document.getElementById("coeur");
+ c.firstChild.animate([{transform:"scale(0)"},{transform:"scale(1.1)",offset:.15},{transform:"scale(.95)",offset:.3},{transform:"scale(1.08)",offset:.45},{transform:"scale(1)"}],{duration:2000,fill:"forwards"});
+ setTimeout(()=>c.remove(),3500);
+});
+</script>
