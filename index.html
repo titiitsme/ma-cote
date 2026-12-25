@@ -53,6 +53,13 @@ input{width:100%}
 .piece{display:inline-block;width:18px;height:18px;margin-left:6px;border-radius:50%;background:var(--bleu);box-shadow:inset 0 0 0 3px #bfe0ff,0 0 8px var(--bleu);vertical-align:-3px}
 .choix{display:flex;gap:10px;margin:12px 0}.choix button{flex:1;font-size:1.4rem}
 .choix [aria-pressed=true]{background:var(--bleu);color:#000}
+/* Duel, camembert, record, stats */
+.duel select{width:100%;margin-top:8px}
+.legende{display:flex;flex-wrap:wrap;gap:4px 14px}
+.legende i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+.donut{display:block;width:70%;max-width:240px;margin:12px auto}
+.feu{font-size:.75rem;margin-left:4px}
+.stats{display:flex;gap:8px;text-align:center;margin:12px 0}.stats div{flex:1}.stats b{display:block;font-size:1.4rem}
 /* Menu */
 #burger{float:right;padding:10px}
 #burger svg{display:block;width:30px;height:24px;stroke:#fff;stroke-width:4;stroke-linecap:round}
@@ -88,7 +95,7 @@ input{width:100%}
 <script>
 /* ---------- Données et réglages ---------- */
 const $=s=>document.querySelector(s);
-let D=[],tab="Marché",sel=null,per=22,q="",tri="vrac",genre="Tous",choix=null,vu="";
+let D=[],tab="Marché",sel=null,per=22,q="",tri="vrac",genre="Tous",rival="",choix=null,vu="";
 let st={fav:["WPEA"],pos:{}};
 try{st=JSON.parse(localStorage.getItem("cote"))||st}catch(e){}
 if(st.coins==null){st.coins=100;st.bets=[]}
@@ -119,11 +126,58 @@ function graphe(valeurs,etiquette,unite,paye){
  return {X,Y,n,html:`<svg class="chart" viewBox="0 0 320 190" role="img" aria-label="Évolution">${axe}${dates}${ligne}<polyline pathLength="1" points="${valeurs.map((v,i)=>X(i)+","+Y(v)).join(" ")}" style="fill:none;stroke:${couleur};stroke-width:2;stroke-linejoin:round"/></svg>`};
 }
 
+/* ---------- Record, duel, camembert ---------- */
+const record=d=>genreDe(d)!="Obligation"&&d.h.length>200&&last(d)>=Math.max(...d.h);
+const feu=d=>record(d)?'<span class="feu" title="Plus haut sur 1 an">🔥</span>':"";
+const jourDe=t=>Math.floor(t/86400);
+function alignee(d,jours){let i=0;return jours.map(j=>{while(i+1<d.d.length&&jourDe(d.d[i+1])<=j)i++;return d.h[i]})}
+/* Courbe du portefeuille actuel, sous la même forme qu’une action */
+function monPortefeuille(){
+ const pos=D.filter(d=>st.pos[d.t]);
+ if(!pos.length)return null;
+ const debut=Math.max(...pos.map(d=>jourDe(d.d[0])));
+ const jours=[...new Set(pos.flatMap(d=>d.d.map(jourDe)))].filter(j=>j>=debut).sort((a,b)=>a-b);
+ const series=pos.map(d=>alignee(d,jours).map(v=>v*st.pos[d.t].q));
+ return {t:"Mon portefeuille",d:jours.map(j=>j*86400),h:jours.map((_,k)=>series.reduce((s,x)=>s+x[k],0))};
+}
+function duel(moi,nb){
+ const autres=D.filter(d=>d.t!=moi.t&&genreDe(d)!="Obligation").sort((a,b)=>(b.t=="CAC40")-(a.t=="CAC40"));
+ const r=autres.find(d=>d.t==rival);
+ let corps="";
+ if(r){
+  const debut=Math.max(jourDe(moi.d[0]),jourDe(r.d[0]));
+  const jours=moi.d.map(jourDe).filter(j=>j>=debut).slice(-nb);
+  if(jours.length>1){
+   const [a,b]=[moi,r].map(d=>{const v=alignee(d,jours);return v.map(x=>(x/v[0]-1)*100)});
+   const min=Math.min(...a,...b),max=Math.max(...a,...b),n=jours.length-1;
+   const Y=v=>12+(max-v)/(max-min||1)*150,pts=v=>v.map((y,i)=>52+i/n*262+","+Y(y)).join(" ");
+   const axe=[max,0,min].filter(v=>v||(Math.abs(Y(0)-Y(min))>14&&Math.abs(Y(0)-Y(max))>14)).map(v=>`<line x1="52" x2="314" y1="${Y(v)}" y2="${Y(v)}"/><text x="46" y="${Y(v)+4}" text-anchor="end">${nombre(v,1)} %</text>`).join("");
+   corps=`<svg class="chart" viewBox="0 0 320 170">${axe}<polyline points="${pts(a)}" style="fill:none;stroke:#4da3ff;stroke-width:2"/><polyline points="${pts(b)}" style="fill:none;stroke:#ffb020;stroke-width:2"/></svg>
+<div class="legende"><span><i style="background:#4da3ff"></i>${moi.t} : ${nombre(a[n])} %</span><span><i style="background:#ffb020"></i>${r.t} : ${nombre(b[n])} %</span></div><b>${a[n]>=b[n]?moi.t:r.t} gagne le duel</b>`;
+  }
+ }
+ return `<div class="box duel">⚔️ Duel<select id="rival" aria-label="Comparer avec"><option value="">Comparer avec…</option>${autres.map(d=>`<option value="${d.t}"${d.t==rival?" selected":""}>${d.n}</option>`).join("")}</select>${corps}</div>`;
+}
+function camembert(pos){
+ const total=pos.reduce((s,d)=>s+st.pos[d.t].q*last(d),0);
+ if(!total)return "";
+ let debut=0;
+ const parts=pos.map((d,i)=>({t:d.t,p:st.pos[d.t].q*last(d)/total*100,c:`hsl(${(210+i*137.5)%360} 85% 60%)`}));
+ const arcs=parts.map(x=>{const arc=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${x.c}" stroke-width="8" stroke-dasharray="${x.p} ${100-x.p}" stroke-dashoffset="${25-debut}"/>`;debut+=x.p;return arc}).join("");
+ return `<div class="box"><b>Répartition</b><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Répartition du portefeuille">${arcs}</svg><div class="legende">${parts.map(x=>`<span><i style="background:${x.c}"></i>${x.t} ${nombre(x.p,1)} %</span>`).join("")}</div></div>`;
+}
+function stats(){
+ const finis=st.bets.filter(p=>p.fini&&p.res!="remboursé").sort((a,b)=>a.fini.localeCompare(b.fini));
+ let serie=0,meilleure=0,gagnes=0;
+ finis.forEach(p=>{if(p.res=="gagné"){gagnes++;serie++;meilleure=Math.max(meilleure,serie)}else serie=0});
+ return `<div class="stats"><div><b>${finis.length?Math.round(gagnes/finis.length*100)+" %":"–"}</b>réussite</div><div><b>${meilleure}</b>meilleure série</div><div><b>${serie}</b>série en cours</div></div>`;
+}
+
 /* ---------- Liste ---------- */
 function ligne(d){
  const h=d.h.slice(-22),min=Math.min(...h),max=Math.max(...h),fav=st.fav.includes(d.t);
  const pts=h.map((v,i)=>i/(h.length-1||1)*56+","+(26-(v-min)/(max-min||1)*24)).join(" ");
- return `<div class="line"><button class="row" data-t="${d.t}"><span><b>${d.t}</b><small>${d.n}</small></span>
+ return `<div class="line"><button class="row" data-t="${d.t}"><span><b>${d.t}</b>${feu(d)}<small>${d.n}</small></span>
 <svg class="spark" viewBox="0 0 56 28"><polyline points="${pts}" style="fill:none;stroke:var(--${h[h.length-1]<h[0]?"rouge":"bleu"});stroke-width:1.5"/></svg>
 <span class="r">${prix(last(d),d.u)}<small>${pct(last(d),d.h[d.h.length-2])}</small></span></button>
 <button class="star ${fav?"on":""}" data-star="${d.t}" aria-label="Favori">${fav?"★":"☆"}</button></div>`;
@@ -150,7 +204,7 @@ function vueFiche(v,d){
  const h=jour?d.j:d.h.slice(-n),t=jour?d.jt:d.d.slice(-n),p=st.pos[d.t]||{},veille=d.h[d.h.length-2];
  const g=graphe(h,i=>jour?heure(t[i]):date(t[i],{day:"numeric",month:"short"}),d.u||"€");
  const periodes=[[1,"1 j"],[6,"1 sem."],[22,"1 mois"],[132,"6 mois"],[252,"1 an"]].filter(x=>x[0]>1||seance);
- v.innerHTML=`<button data-back>Retour</button><div class="box" style="margin-top:16px">${d.n}
+ v.innerHTML=`<button data-back>Retour</button><div class="box" style="margin-top:16px">${d.n}${record(d)?" · 🔥 record sur 1 an":""}
 <div class="big">${prix(h[h.length-1],d.u)}</div>${pct(h[h.length-1],h[0])} sur la période
 ${veille==null?"":`<div>${oblig?"Mois précédent":"Clôture précédente"} : <b>${prix(veille,d.u)}</b></div>`}
 ${g.html}<div class="tip">Glisse ton doigt sur la courbe</div>
@@ -158,7 +212,7 @@ ${g.html}<div class="tip">Glisse ton doigt sur la courbe</div>
 ${oblig?"":`<div class="tabs">${periodes.map(([x,nom])=>bouton(`data-per="${x}"`,nom,x==(per==1&&!seance?22:per))).join("")}</div>`}
 <button data-star="${d.t}" class="large">${st.fav.includes(d.t)?"Retirer des favoris":"Ajouter aux favoris"}</button></div>
 ${achetable(d)?`<form class="box">Mon achat<p>Quantité et prix payé par action</p><input name="q" type="number" step="any" min="0" placeholder="Quantité" value="${p.q||""}" required><input name="a" type="number" step="any" min="0" placeholder="Prix d’achat (€)" value="${p.a||""}" required><button class="large">Enregistrer</button></form>`:""}
-${oblig?"":blocParis(d)}`;
+${oblig?"":duel(d,per==1?22:per)+blocParis(d)}`;
  const svg=$("#view .chart"),courbe=svg.querySelector("polyline");
  if(vu!=d.t+per){vu=d.t+per;courbe.style.strokeDasharray="1";courbe.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:900,easing:"ease-out"})}
  svg.insertAdjacentHTML("beforeend",`<line y1="12" y2="162" style="stroke:#fff;display:none"/><circle r="5" style="fill:#fff;display:none"/>`);
@@ -188,7 +242,7 @@ function vuePortefeuille(v){
  const pos=D.filter(d=>st.pos[d.t]);
  let valeur=0,cout=0;
  pos.forEach(d=>{valeur+=st.pos[d.t].q*last(d);cout+=st.pos[d.t].q*st.pos[d.t].a});
- v.innerHTML=(pos.length?`<div class="box">Valeur totale<div class="big">${prix(valeur)}</div>${prix(valeur-cout)} ${cout?pct(valeur,cout):""}</div>${courbePortefeuille(pos)}${pos.map(ligne).join("")}<br>`:"<p>Ouvre une action et saisis ton achat pour voir ton gain ou ta perte.</p>")+blocParis();
+ v.innerHTML=(pos.length?`<div class="box">Valeur totale<div class="big">${prix(valeur)}</div>${prix(valeur-cout)} ${cout?pct(valeur,cout):""}</div>${camembert(pos)}${courbePortefeuille(pos)}${duel(monPortefeuille(),252)}${pos.map(ligne).join("")}<br>`:"<p>Ouvre une action et saisis ton achat pour voir ton gain ou ta perte.</p>")+blocParis();
 }
 
 /* ---------- Paris (pièces virtuelles) ---------- */
@@ -212,7 +266,7 @@ function resoudre(){
 }
 function blocParis(d){
  let h=`<div class="box">Paris · <b class="solde">${st.coins}</b><span class="piece"></span>`;
- if(!d)return h+(st.bets.slice(-10).reverse().map(p=>`<div>${p.t} ${p.sens=="haut"?"▲":"▼"} : ${p.fini?p.res+(p.res=="gagné"?" (+2 pièces)":""):"en cours"}</div>`).join("")||"<p>Aucun pari. Ouvre une action pour jouer.</p>")+`<button class="large" data-plus>+ 100 pièces</button></div>`;
+ if(!d)return h+stats()+(st.bets.slice(-10).reverse().map(p=>`<div>${p.t} ${p.sens=="haut"?"▲":"▼"} : ${p.fini?p.res+(p.res=="gagné"?" (+2 pièces)":""):"en cours"}</div>`).join("")||"<p>Aucun pari. Ouvre une action pour jouer.</p>")+`<button class="large" data-plus>+ 100 pièces</button></div>`;
  const p=enCours(d.t);
  if(p)h+=`<p>Pari en cours : ${p.sens=="haut"?"▲ hausse":"▼ baisse"}. Résultat après la prochaine séance.</p>${dejaCommence(p)?"":`<button class="large" data-annuler>Annuler le pari</button>`}`;
  else h+=`<p>À la prochaine séance, ${d.n} va…</p><div class="choix">${bouton('data-sens="haut"',"▲",choix=="haut")}${bouton('data-sens="bas"',"▼",choix=="bas")}</div><button class="large" data-valider ${!choix||st.coins<1?"disabled":""}>Valider (1 pièce)</button>`;
@@ -278,7 +332,7 @@ document.addEventListener("input",e=>{
   setTimeout(()=>$("#coeur").remove(),3500);
  }
 });
-document.addEventListener("change",e=>{if(e.target.id=="tri")tri=e.target.value;else if(e.target.id=="genre")genre=e.target.value;else return;liste()});
+document.addEventListener("change",e=>{if(e.target.id=="tri")tri=e.target.value;else if(e.target.id=="genre")genre=e.target.value;else if(e.target.id=="rival"){rival=e.target.value;return draw()}else return;liste()});
 document.addEventListener("submit",e=>{
  e.preventDefault();
  const f=e.target,n=+f.q.value;
