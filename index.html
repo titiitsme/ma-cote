@@ -33,7 +33,7 @@ input{width:100%}
 .line{display:flex;align-items:center;margin-top:18px}
 .row{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;text-align:left;border:0;background:none;padding:16px}
 .row small{display:block;color:var(--mute)}
-.r{text-align:right}
+.r{text-align:right;white-space:nowrap}
 .spark{width:56px;height:28px;flex:none;margin:0 8px 0 auto}
 .star{border:0;background:none;width:48px;margin-right:6px;font-size:1.3rem;color:var(--mute)}
 .star.on{color:var(--bleu)}
@@ -90,6 +90,16 @@ main{padding-bottom:80px}
 #volet.ouvert #actus{visibility:visible}
 #actus a{display:block;color:#fff;text-decoration:none;padding:16px 0;border-bottom:1px solid var(--line)}
 #actus small{display:block;color:var(--mute);margin-top:4px}
+/* Onglet Actualité collé au bas de l’écran (iPhone) */
+#volet:not(.ouvert) #ongletActu{height:calc(48px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Prix en euros, bloc achat compact, historique des paris */
+.big small{font-size:1rem;font-weight:400;color:var(--mute);margin-left:8px;white-space:nowrap}
+form.box{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:14px;line-height:1.4;font-size:.9rem}
+form.box p,form.box .large{grid-column:1/-1;margin:0}
+form.box input{min-width:0;margin:0;padding:9px 12px}
+form.box .large{padding:9px}
+.histo{cursor:pointer;padding:6px 0;border-bottom:1px solid var(--line)}
+.histo::after{content:" ›";color:var(--mute)}
 /* Cœur */
 #coeur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000c;pointer-events:none}
 #coeur svg{width:75%;max-width:320px;fill:#ff1f4b;filter:drop-shadow(0 0 25px #ff1f4b)}
@@ -238,7 +248,7 @@ function vueFiche(v,d){
  const g=graphe(h,i=>jour?heure(t[i]):date(t[i],{day:"numeric",month:"short"}),d.u||"€");
  const periodes=[[1,"1 j"],[6,"1 sem."],[22,"1 mois"],[132,"6 mois"],[252,"1 an"]].filter(x=>x[0]>1||seance);
  v.innerHTML=`<button data-back>Retour</button><div class="box" style="margin-top:16px">${d.n}${record(d)?" · 🔥 record sur 1 an":""}
-<div class="big">${prix(h[h.length-1],d.u)}</div>${pct(h[h.length-1],h[0])} sur la période
+<div class="big">${prix(h[h.length-1],d.u)}${d.e?`<small>(${prix(h[h.length-1]*dernierEuros(d)/last(d))})</small>`:""}</div>${pct(h[h.length-1],h[0])} sur la période
 ${veille==null?"":`<div>${oblig?"Mois précédent":"Clôture précédente"} : <b>${prix(veille,d.u)}</b></div>`}
 ${g.html}<div class="tip">Glisse ton doigt sur la courbe</div>
 <p>Plus bas ${prix(Math.min(...h),d.u)}, plus haut ${prix(Math.max(...h),d.u)}</p>
@@ -299,7 +309,7 @@ function resoudre(){
 }
 function blocParis(d){
  let h=`<div class="box">Paris · <b class="solde">${st.coins}</b><span class="piece"></span>`;
- if(!d)return h+stats()+(st.bets.slice(-10).reverse().map(p=>`<div>${p.t} ${p.sens=="haut"?"▲":"▼"} : ${p.fini?p.res+(p.res=="gagné"?" (+2 pièces)":""):"en cours"}</div>`).join("")||"<p>Aucun pari. Ouvre une action pour jouer.</p>")+`<button class="large" data-plus>+ 100 pièces</button></div>`;
+ if(!d)return h+stats()+(st.bets.slice(-10).reverse().map(p=>`<div class="histo" data-voir="${p.t}">${p.t} ${p.sens=="haut"?"▲":"▼"} : ${p.fini?p.res+(p.res=="gagné"?" (+2 pièces)":""):"en cours"}</div>`).join("")||"<p>Aucun pari. Ouvre une action pour jouer.</p>")+`<button class="large" data-plus>+ 100 pièces</button></div>`;
  const p=enCours(d.t);
  if(p)h+=`<p>Pari en cours : ${p.sens=="haut"?"▲ hausse":"▼ baisse"}. Résultat après la prochaine séance.</p>${dejaCommence(p)?"":`<button class="large" data-annuler>Annuler le pari</button>`}`;
  else h+=`<p>À la prochaine séance, ${d.n} va…</p><div class="choix">${bouton('data-sens="haut"',"▲",choix=="haut")}${bouton('data-sens="bas"',"▼",choix=="bas")}</div><button class="large" data-valider ${!choix||st.coins<1?"disabled":""}>Valider (1 pièce)</button>`;
@@ -338,7 +348,7 @@ const menu=ouvert=>$("#menu").classList.toggle("ouvert",ouvert);
 
 /* ---------- Actions de l'utilisateur ---------- */
 document.addEventListener("click",e=>{
- const b=e.target.closest("button,li[data-voir],#voile");if(!b)return;
+ const b=e.target.closest("button,[data-voir],#voile");if(!b)return;
  const x=b.dataset;
  if(b.id=="burger"){palmares();return menu(true)}
  if(b.id=="fermer"||b.id=="voile")return menu(false);
