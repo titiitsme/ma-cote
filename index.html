@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ma cote</title>
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/titiitsme/ma-cote/main/icone.png">
+<meta name="apple-mobile-web-app-title" content="Ma cote">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600&display=swap">
 <style>
 /* Base */
@@ -119,6 +121,10 @@ form.box .large{padding:9px}
 <details><summary>Paris <span class="piece"></span></summary><div id="zoneParis"></div></details>
 <details><summary>Palmarès du jour</summary><div id="palmares"></div></details>
 <div id="liens"></div>
+<details><summary>Sauvegarde</summary>
+<p>Favoris, achats, pièces et paris sont gardés sur ce téléphone.</p>
+<button id="copier">Copier ma sauvegarde</button> <button id="restaurer">Restaurer</button>
+</details>
 <details id="apropos"><summary>À propos</summary>
 <p><b>Ma cote</b> est une appli de suivi boursier imaginée et dirigée par <b>Timao Hubert</b>, développée avec l’aide de l’IA (Claude).</p>
 <p>Ce projet a pour but de suivre simplement les cours, sans surplus d’informations, en rendant le marché plus accessible et ludique.</p>
@@ -317,6 +323,8 @@ function blocParis(d){
 }
 
 /* ---------- Affichage général ---------- */
+let retour=0;   /* position dans la liste, retrouvée après « Retour » */
+const glisser=()=>$("#view").animate([{opacity:0,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:240,easing:"ease-out"});
 function draw(){
  $("#onglets").innerHTML=["Marché","Favoris","Portefeuille"].map(n=>bouton(`data-tab="${n}"`,n,n==tab)).join("");
  resoudre();
@@ -349,7 +357,13 @@ const menu=ouvert=>$("#menu").classList.toggle("ouvert",ouvert);
 /* ---------- Actions de l'utilisateur ---------- */
 document.addEventListener("click",e=>{
  const b=e.target.closest("button,[data-voir],#voile");if(!b)return;
- const x=b.dataset;
+ const x=b.dataset,avant=sel,ongletAvant=tab,position=scrollY;
+ if(b.id=="copier")return void (navigator.clipboard?.writeText(JSON.stringify(st))??Promise.reject()).then(()=>b.textContent="Copiée ✓",()=>prompt("Copie ce texte :",JSON.stringify(st)));
+ if(b.id=="restaurer"){
+  const t=prompt("Colle ta sauvegarde :");if(!t)return;
+  try{const n=JSON.parse(t);if(!Array.isArray(n.fav)||!n.pos||!Array.isArray(n.bets))throw 0;st=n;save();draw();b.textContent="Restaurée ✓"}catch(err){b.textContent="Texte non reconnu"}
+  return;
+ }
  if(b.id=="burger"){palmares();return menu(true)}
  if(b.id=="fermer"||b.id=="voile")return menu(false);
  if(x.voir){tab="Marché";sel=x.voir;q="";choix=null;menu(false);scrollTo(0,0)}
@@ -364,6 +378,11 @@ document.addEventListener("click",e=>{
  else if("annuler"in x){const p=enCours(sel);if(p&&!dejaCommence(p)){st.bets.splice(st.bets.indexOf(p),1);st.coins++}}
  else return;
  save();draw();
+ if(sel!=avant){
+  if(sel){if(!avant)retour=x.voir?0:position;scrollTo(0,0)}
+  else scrollTo(0,"back"in x?retour:0);
+  glisser();
+ }else if(tab!=ongletAvant)glisser();
 });
 document.addEventListener("input",e=>{
  if(e.target.id!="q")return;
