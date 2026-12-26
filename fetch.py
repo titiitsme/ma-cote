@@ -23,7 +23,14 @@ def lire(s, periode="1y", pas="1d"):
     url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(s)}?range={periode}&interval={pas}"
     r = json.load(ouvrir(url))["chart"]["result"][0]
     time.sleep(0.5)
-    return [(t, c) for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c]
+    pts = [(t, c) for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c]
+    m = r.get("meta", {})
+    prix, quand = m.get("regularMarketPrice"), m.get("regularMarketTime")
+    if pas == "1d" and pts and prix and quand:
+        # dernier point = dernier cours officiel, comme affiché en ligne
+        if quand // 86400 > pts[-1][0] // 86400: pts.append((quand, prix))
+        else: pts[-1] = (pts[-1][0], prix)
+    return pts
 
 change = lire("EURUSD=X")
 jours = [t // 86400 for t, _ in change]
@@ -36,12 +43,12 @@ for k, u, s, code, nom in LISTE:
         an, jour = lire(s), []
         try: jour = lire(s, "1d", "5m")
         except Exception as e: print("Pas de séance", s, e)
-        if k == "Action" and "." not in s:
-            an = [(t, euros(t, c)) for t, c in an]
-            jour = [(t, euros(t, c)) for t, c in jour]
+        dollars = k == "Action" and "." not in s
+        if dollars: u = "$"   # actions américaines affichées en dollars
         data.append({"t": code, "n": nom, "k": k, "u": u,
             "h": [round(c, 4) for _, c in an], "d": [t for t, _ in an],
             "j": [round(c, 4) for _, c in jour], "jt": [t for t, _ in jour]})
+        if dollars: data[-1]["e"] = [round(euros(t, c), 4) for t, c in an]   # en euros, pour le portefeuille
     except Exception as e:
         print("Erreur", s, e)
 
@@ -57,5 +64,36 @@ for code, (serie, pays) in OBLIGATIONS.items():
 
 if not data:
     raise SystemExit("Aucun cours récupéré")
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+
+SOURCES = [("Le Figaro", "https://www.lefigaro.fr/rss/figaro_bourse.xml", "lefigaro.fr"),
+           ("franceinfo", "https://www.franceinfo.fr/economie/bourse.rss", "franceinfo.fr")]
+
+def lire_flux(url, source):
+    titres = []
+    for item in ET.fromstring(ouvrir(url).read()).iter("item"):
+        titre, lien = item.findtext("title", "").strip(), item.findtext("link", "").strip()
+        try: quand = int(parsedate_to_datetime(item.findtext("pubDate")).timestamp())
+        except Exception: quand = 0
+        if titre and lien.startswith("http"):
+            titres.append({"titre": titre, "lien": lien, "source": source, "t": quand})
+    return sorted(titres, key=lambda a: -a["t"])[:20]
+
+def actualites():
+    tout = []
+    for source, flux, site in SOURCES:
+        secours = f"https://news.google.com/rss/search?q=bourse+site:{site}+when:7d&hl=fr&gl=FR&ceid=FR:fr"
+        for url in (flux, secours):
+            try:
+                titres = lire_flux(url, source)
+                if titres:
+                    print(source, len(titres), "titres via", url)
+                    tout += titres
+                    break
+            except Exception as e:
+                print("Erreur flux", source, e)
+    return sorted(tout, key=lambda a: -a["t"])
+
 with open("data.json", "w") as f:
-    json.dump({"maj": int(time.time()), "actions": data}, f)
+    json.dump({"maj": int(time.time()), "actions": data, "actus": actualites()}, f)
