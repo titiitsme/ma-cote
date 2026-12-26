@@ -80,6 +80,15 @@ input{width:100%}
 #apropos{margin-top:auto;padding-top:32px;font-size:.85rem}
 #menu #apropos summary{color:var(--mute);text-align:center;border:0;border-top:1px solid var(--line)}
 #palmares p{color:var(--bleu);font-weight:600;margin-top:16px;text-shadow:0 0 6px #4da3ff,0 0 14px #4da3ff}
+/* Actualités */
+main{padding-bottom:80px}
+#ongletActu{position:fixed;left:14px;bottom:0;z-index:21;display:flex;align-items:center;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#0c0c0e;border:1px solid var(--bleu);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 0 14px #4da3ffaa}
+#ongletActu svg{width:22px;height:22px;fill:none;stroke:var(--bleu);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--bleu))}
+#actus{position:fixed;left:0;right:0;bottom:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:#000;border-top:1px solid #4da3ff66;padding:8px max(16px,calc(50% - 244px)) 100px;transform:translateY(100%);visibility:hidden;transition:transform .3s,visibility .3s}
+#actus.ouvert{transform:none;visibility:visible}
+#actus a{display:block;color:#fff;text-decoration:none;padding:16px 0;border-bottom:1px solid var(--line)}
+#actus small{display:block;color:var(--mute);margin-top:4px}
+#fermerActu{position:sticky;top:0;float:right;background:#0c0c0e;margin-bottom:4px}
 /* Cœur */
 #coeur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000c;pointer-events:none}
 #coeur svg{width:75%;max-width:320px;fill:#ff1f4b;filter:drop-shadow(0 0 25px #ff1f4b)}
@@ -108,6 +117,8 @@ input{width:100%}
 </details>
 </nav>
 <div id="voile"></div>
+<section id="actus" aria-label="Actualités"></section>
+<button id="ongletActu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7 9h7M7 12.5h7M7 16h4"/></svg><span>Actualité</span></button>
 <script>
 /* ---------- Données et réglages ---------- */
 const $=s=>document.querySelector(s);
@@ -123,6 +134,8 @@ const trouver=t=>D.find(d=>d.t==t);
 const genreDe=d=>d.k||"Action";
 const achetable=d=>["Action","ETF"].includes(genreDe(d));
 const last=d=>d.h[d.h.length-1];
+const coursEuros=d=>d.e||d.h;            /* pour le portefeuille */
+const dernierEuros=d=>coursEuros(d)[coursEuros(d).length-1];
 const nombre=(v,n=2)=>v.toLocaleString("fr-FR",{minimumFractionDigits:n,maximumFractionDigits:n});
 const prix=(v,u="€")=>nombre(v)+" "+u;
 const pct=(a,b)=>{const x=(a/b-1)*100;return `<span class="${x<0?"down":"up"}">${x<0?"▼":"▲"} ${nombre(Math.abs(x))} %</span>`};
@@ -146,14 +159,14 @@ function graphe(valeurs,etiquette,unite,paye){
 const record=d=>genreDe(d)!="Obligation"&&d.h.length>200&&last(d)>=Math.max(...d.h);
 const feu=d=>record(d)?'<span class="feu" title="Plus haut sur 1 an">🔥</span>':"";
 const jourDe=t=>Math.floor(t/86400);
-function alignee(d,jours){let i=0;return jours.map(j=>{while(i+1<d.d.length&&jourDe(d.d[i+1])<=j)i++;return d.h[i]})}
+function alignee(d,jours,h=d.h){let i=0;return jours.map(j=>{while(i+1<d.d.length&&jourDe(d.d[i+1])<=j)i++;return h[i]})}
 /* Courbe du portefeuille actuel, sous la même forme qu’une action */
 function monPortefeuille(){
  const pos=D.filter(d=>st.pos[d.t]);
  if(!pos.length)return null;
  const debut=Math.max(...pos.map(d=>jourDe(d.d[0])));
  const jours=[...new Set(pos.flatMap(d=>d.d.map(jourDe)))].filter(j=>j>=debut).sort((a,b)=>a-b);
- const series=pos.map(d=>alignee(d,jours).map(v=>v*st.pos[d.t].q));
+ const series=pos.map(d=>alignee(d,jours,coursEuros(d)).map(v=>v*st.pos[d.t].q));
  return {t:"Mon portefeuille",d:jours.map(j=>j*86400),h:jours.map((_,k)=>series.reduce((s,x)=>s+x[k],0))};
 }
 function duel(moi,nb){
@@ -175,10 +188,10 @@ function duel(moi,nb){
  return `<div class="box duel">Duel<select id="rival" aria-label="Comparer avec"><option value="">Comparer avec…</option>${autres.map(d=>`<option value="${d.t}"${d.t==rival?" selected":""}>${d.n}</option>`).join("")}</select>${corps}</div>`;
 }
 function camembert(pos){
- const total=pos.reduce((s,d)=>s+st.pos[d.t].q*last(d),0);
+ const total=pos.reduce((s,d)=>s+st.pos[d.t].q*dernierEuros(d),0);
  if(!total)return "";
  let debut=0;
- const parts=pos.map((d,i)=>({t:d.t,p:st.pos[d.t].q*last(d)/total*100,c:`hsl(${(210+i*137.5)%360} 85% 60%)`}));
+ const parts=pos.map((d,i)=>({t:d.t,p:st.pos[d.t].q*dernierEuros(d)/total*100,c:`hsl(${(210+i*137.5)%360} 85% 60%)`}));
  const arcs=parts.map(x=>{const arc=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${x.c}" stroke-width="8" stroke-dasharray="${x.p} ${100-x.p}" stroke-dashoffset="${25-debut}"/>`;debut+=x.p;return arc}).join("");
  return `<div class="box"><b>Répartition</b><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Répartition du portefeuille">${arcs}</svg><div class="legende">${parts.map(x=>`<span><i style="background:${x.c}"></i>${x.t} ${nombre(x.p,1)} %</span>`).join("")}</div></div>`;
 }
@@ -248,7 +261,7 @@ function courbePortefeuille(pos){
  const jourDe=t=>Math.floor(t/86400),debut=Math.max(...pos.map(d=>jourDe(d.d[0])));
  const jours=[...new Set(pos.flatMap(d=>d.d.map(jourDe)))].filter(j=>j>=debut).sort((a,b)=>a-b);
  if(jours.length<2)return "";
- const series=pos.map(d=>{let i=0;return jours.map(j=>{while(i+1<d.d.length&&jourDe(d.d[i+1])<=j)i++;return st.pos[d.t].q*d.h[i]})});
+ const series=pos.map(d=>{let i=0;return jours.map(j=>{while(i+1<d.d.length&&jourDe(d.d[i+1])<=j)i++;return st.pos[d.t].q*coursEuros(d)[i]})});
  const valeurs=jours.map((_,k)=>series.reduce((s,x)=>s+x[k],0));
  const paye=pos.reduce((s,d)=>s+st.pos[d.t].q*st.pos[d.t].a,0);
  const g=graphe(valeurs,i=>date(jours[i]*86400,{month:"short",year:"2-digit"}),"€",paye);
@@ -257,7 +270,7 @@ function courbePortefeuille(pos){
 function vuePortefeuille(v){
  const pos=D.filter(d=>st.pos[d.t]);
  let valeur=0,cout=0;
- pos.forEach(d=>{valeur+=st.pos[d.t].q*last(d);cout+=st.pos[d.t].q*st.pos[d.t].a});
+ pos.forEach(d=>{valeur+=st.pos[d.t].q*dernierEuros(d);cout+=st.pos[d.t].q*st.pos[d.t].a});
  v.innerHTML=(pos.length?`<div class="box">Valeur totale<div class="big">${prix(valeur)}</div>${prix(valeur-cout)} ${cout?pct(valeur,cout):""}</div>${courbePortefeuille(pos)}${camembert(pos)}${pos.map(ligne).join("")}<br>${duel(monPortefeuille(),252)}`:"<p>Ouvre une action et saisis ton achat pour voir ton gain ou ta perte.</p>");
 }
 
@@ -365,11 +378,28 @@ $("h1").onclick=function(){
  this.animate([etape(eteint,0),etape(led,.04),etape(eteint,.08),etape(led,.12),etape(eteint,.16),etape(led,.2),etape(led,.8),etape(eteint,1)],{duration:4800});
 };
 
+/* ---------- Actualités ---------- */
+let ACTUS=[];
+const texte=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+function listeActus(){
+ $("#actus").innerHTML='<button id="fermerActu">✕ Fermer</button>'+ACTUS.map(a=>`<a href="${texte(a.lien)}" target="_blank" rel="noopener">${texte(a.titre)}<small>${a.source}${a.t?" · "+date(a.t,{day:"numeric",month:"long"})+" à "+heure(a.t):""}</small></a>`).join("")||"<p>Pas d’actualités pour le moment.</p>";
+}
+$("#ongletActu").onclick=()=>{
+ const zone=$("#actus"),ouvert=!zone.classList.contains("ouvert");
+ if(ouvert){scrollTo(0,0);zone.style.top=$(".etat").getBoundingClientRect().bottom+10+"px";listeActus();zone.scrollTop=0}
+ zone.classList.toggle("ouvert",ouvert);
+ document.body.style.overflow=ouvert?"hidden":"";
+ $("#ongletActu span").textContent=ouvert?"✕ Fermer":"Actualité";
+ $("#ongletActu").setAttribute("aria-expanded",ouvert);
+};
+
+$("#actus").addEventListener("click",e=>{if(e.target.id=="fermerActu")$("#ongletActu").click()});
+
 /* ---------- Chargement des cours ---------- */
 async function charger(){
  try{
   const j=await (await fetch("data.json?"+Date.now(),{cache:"no-store"})).json();
-  D=j.actions;
+  D=j.actions;ACTUS=j.actus||[];
   $("#maj").textContent="Mis à jour le "+new Date(j.maj*1000).toLocaleString("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
   if(document.activeElement?.tagName!="INPUT")draw();
  }catch(e){$("#maj").textContent="Cours indisponibles pour le moment."}
