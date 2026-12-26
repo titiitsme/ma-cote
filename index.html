@@ -82,13 +82,14 @@ input{width:100%}
 #palmares p{color:var(--bleu);font-weight:600;margin-top:16px;text-shadow:0 0 6px #4da3ff,0 0 14px #4da3ff}
 /* Actualités */
 main{padding-bottom:80px}
-#ongletActu{position:fixed;left:14px;bottom:0;z-index:21;display:flex;align-items:center;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:#0c0c0e;border:1px solid var(--bleu);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 0 14px #4da3ffaa}
+#volet{position:fixed;left:0;right:0;bottom:0;top:200px;z-index:20;display:flex;flex-direction:column;pointer-events:none;transform:translateY(calc(100% - 48px - env(safe-area-inset-bottom,0px)));transition:transform .4s ease}
+#volet.ouvert{transform:none;background:#000}
+#ongletActu{align-self:flex-start;flex:none;pointer-events:auto;height:48px;margin-left:14px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#000;border:1px solid var(--bleu);border-bottom:0;border-radius:18px 18px 0 0;box-shadow:0 -2px 14px #4da3ffaa}
 #ongletActu svg{width:22px;height:22px;fill:none;stroke:var(--bleu);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px var(--bleu))}
-#actus{position:fixed;left:0;right:0;bottom:0;z-index:20;overflow-y:auto;overscroll-behavior:contain;background:#000;border-top:1px solid #4da3ff66;padding:8px max(16px,calc(50% - 244px)) 100px;transform:translateY(100%);visibility:hidden;transition:transform .3s,visibility .3s}
-#actus.ouvert{transform:none;visibility:visible}
+#actus{flex:1;min-height:0;pointer-events:auto;overflow-y:auto;overscroll-behavior:contain;background:#000;border-top:1px solid var(--bleu);box-shadow:0 -1px 8px #4da3ff88;padding:4px max(16px,calc(50% - 244px)) 40px;visibility:hidden;transition:visibility .4s}
+#volet.ouvert #actus{visibility:visible}
 #actus a{display:block;color:#fff;text-decoration:none;padding:16px 0;border-bottom:1px solid var(--line)}
 #actus small{display:block;color:var(--mute);margin-top:4px}
-#fermerActu{position:sticky;top:0;float:right;background:#0c0c0e;margin-bottom:4px}
 /* Cœur */
 #coeur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000c;pointer-events:none}
 #coeur svg{width:75%;max-width:320px;fill:#ff1f4b;filter:drop-shadow(0 0 25px #ff1f4b)}
@@ -111,14 +112,17 @@ main{padding-bottom:80px}
 <details id="apropos"><summary>À propos</summary>
 <p><b>Ma cote</b> est une appli de suivi boursier imaginée et dirigée par <b>Timao Hubert</b>, développée avec l’aide de l’IA (Claude).</p>
 <p>Ce projet a pour but de suivre simplement les cours, sans surplus d’informations, en rendant le marché plus accessible et ludique.</p>
-<p>Au programme : cours et graphiques, favoris, portefeuille, duel de courbes, paris en pièces virtuelles, avec des liens externes vers Boursorama.</p>
+<p>Au programme : cours et graphiques, favoris, portefeuille, duel de courbes, paris en pièces virtuelles, actualités récentes, avec des liens externes vers Boursorama.</p>
+<p>Les actualités proviennent du Figaro et de franceinfo.</p>
 <p>Les cours viennent de Yahoo Finance et les obligations de FRED, récupérés automatiquement par un programme Python sur GitHub Actions. Ils peuvent avoir du retard.</p>
 <p><small>Projet personnel à but non lucratif. Ce n’est pas un conseil en investissement.</small></p>
 </details>
 </nav>
 <div id="voile"></div>
+<div id="volet">
+<button id="ongletActu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d=""/></svg><span>Actualité</span></button>
 <section id="actus" aria-label="Actualités"></section>
-<button id="ongletActu" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7 9h7M7 12.5h7M7 16h4"/></svg><span>Actualité</span></button>
+</div>
 <script>
 /* ---------- Données et réglages ---------- */
 const $=s=>document.querySelector(s);
@@ -382,18 +386,18 @@ $("h1").onclick=function(){
 let ACTUS=[];
 const texte=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
 function listeActus(){
- $("#actus").innerHTML='<button id="fermerActu">✕ Fermer</button>'+ACTUS.map(a=>`<a href="${texte(a.lien)}" target="_blank" rel="noopener">${texte(a.titre)}<small>${a.source}${a.t?" · "+date(a.t,{day:"numeric",month:"long"})+" à "+heure(a.t):""}</small></a>`).join("")||"<p>Pas d’actualités pour le moment.</p>";
+ $("#actus").innerHTML=ACTUS.map(a=>`<a href="${texte(a.lien)}" target="_blank" rel="noopener">${texte(a.titre)}<small>${a.source}${a.t?" · "+date(a.t,{day:"numeric",month:"long"})+" à "+heure(a.t):""}</small></a>`).join("")||"<p>Pas d’actualités pour le moment.</p>";
 }
+const ICONE={journal:"M4 5h13v14H6a2 2 0 01-2-2zM17 9h3v8a2 2 0 01-2 2M7 9h7M7 12.5h7M7 16h4",croix:"M6 6l12 12M18 6L6 18"};
+$("#ongletActu path").setAttribute("d",ICONE.journal);
 $("#ongletActu").onclick=()=>{
- const zone=$("#actus"),ouvert=!zone.classList.contains("ouvert");
- if(ouvert){scrollTo(0,0);zone.style.top=$(".etat").getBoundingClientRect().bottom+10+"px";listeActus();zone.scrollTop=0}
- zone.classList.toggle("ouvert",ouvert);
+ const volet=$("#volet"),ouvert=!volet.classList.contains("ouvert");
+ if(ouvert){scrollTo(0,0);volet.style.top=$(".etat").getBoundingClientRect().bottom+8+"px";listeActus();$("#actus").scrollTop=0}
+ volet.classList.toggle("ouvert",ouvert);
  document.body.style.overflow=ouvert?"hidden":"";
- $("#ongletActu span").textContent=ouvert?"✕ Fermer":"Actualité";
+ $("#ongletActu path").setAttribute("d",ouvert?ICONE.croix:ICONE.journal);
  $("#ongletActu").setAttribute("aria-expanded",ouvert);
 };
-
-$("#actus").addEventListener("click",e=>{if(e.target.id=="fermerActu")$("#ongletActu").click()});
 
 /* ---------- Chargement des cours ---------- */
 async function charger(){
