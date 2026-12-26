@@ -62,6 +62,7 @@ input{width:100%}
 .stats{display:flex;gap:8px;text-align:center;margin:12px 0}.stats div{flex:1}.stats b{display:block;font-size:1.4rem}
 /* Menu */
 #zoneParis .box{margin:12px 0}
+#menu summary .piece{width:13px;height:13px;box-shadow:inset 0 0 0 2px #bfe0ff,0 0 6px #4da3ff;vertical-align:-1px}
 #burger{float:right;padding:10px}
 #burger svg{display:block;width:30px;height:24px;stroke:#fff;stroke-width:4;stroke-linecap:round}
 #menu{position:fixed;z-index:40;inset:0 0 0 auto;width:82%;max-width:320px;overflow:auto;background:#0c0c0e;border-left:1px solid #4da3ff66;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 30px;transform:translateX(105%);transition:transform .25s}
@@ -92,6 +93,13 @@ input{width:100%}
 <details><summary>Paris <span class="piece"></span></summary><div id="zoneParis"></div></details>
 <details><summary>Palmarès du jour</summary><div id="palmares"></div></details>
 <div id="liens"></div>
+<details><summary>À propos</summary>
+<p><b>Ma cote</b> est une appli de suivi boursier imaginée et dirigée par <b>Timao Hubert</b>, développée avec l’aide de l’IA (Claude).</p>
+<p>Ce projet a pour but de suivre simplement les cours, sans surplus d’informations, en rendant le marché plus accessible et ludique.</p>
+<p>Au programme : cours et graphiques, favoris, portefeuille, duel de courbes, paris en pièces virtuelles, avec des liens externes vers Boursorama.</p>
+<p>Les cours viennent de Yahoo Finance et les obligations de FRED, récupérés automatiquement par un programme Python sur GitHub Actions. Ils peuvent avoir du retard.</p>
+<p><small>Projet personnel à but non lucratif. Ce n’est pas un conseil en investissement.</small></p>
+</details>
 </nav>
 <div id="voile"></div>
 <script>
