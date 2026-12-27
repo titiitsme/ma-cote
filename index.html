@@ -102,6 +102,9 @@ form.box input{min-width:0;margin:0;padding:9px 12px}
 form.box .large{padding:9px}
 .histo{cursor:pointer;padding:6px 0;border-bottom:1px solid var(--line)}
 .histo::after{content:" ›";color:var(--mute)}
+/* Actu d’une action */
+.actuAction a{display:block;color:#fff;text-decoration:none;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.4}
+.actuAction small{display:block;color:var(--mute)}
 /* Cœur */
 #coeur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000c;pointer-events:none}
 #coeur svg{width:75%;max-width:320px;fill:#ff1f4b;filter:drop-shadow(0 0 25px #ff1f4b)}
@@ -261,7 +264,7 @@ ${g.html}<div class="tip">Glisse ton doigt sur la courbe</div>
 ${oblig?"":`<div class="tabs">${periodes.map(([x,nom])=>bouton(`data-per="${x}"`,nom,x==(per==1&&!seance?22:per))).join("")}</div>`}
 <button data-star="${d.t}" class="large">${st.fav.includes(d.t)?"Retirer des favoris":"Ajouter aux favoris"}</button></div>
 ${achetable(d)?`<form class="box">Mon achat<p>Quantité et prix payé par action</p><input name="q" type="number" step="any" min="0" placeholder="Quantité" value="${p.q||""}" required><input name="a" type="number" step="any" min="0" placeholder="Prix d’achat (€)" value="${p.a||""}" required><button class="large">Enregistrer</button></form>`:""}
-${oblig?"":duel(d,per==1?22:per)+blocParis(d)}`;
+${oblig?"":duel(d,per==1?22:per)+blocParis(d)+actuAction(d)}`;
  const svg=$("#view .chart"),courbe=svg.querySelector("polyline");
  if(vu!=d.t+per){vu=d.t+per;courbe.style.strokeDasharray="1";courbe.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:900,easing:"ease-out"})}
  svg.insertAdjacentHTML("beforeend",`<line y1="12" y2="162" style="stroke:#fff;display:none"/><circle r="5" style="fill:#fff;display:none"/>`);
@@ -275,6 +278,21 @@ ${oblig?"":duel(d,per==1?22:per)+blocParis(d)}`;
  };
  svg.addEventListener("pointerdown",montrer);svg.addEventListener("pointermove",montrer);
 }
+
+/* ---------- Articles qui parlent d’une action ---------- */
+/* Autres noms utilisés dans les titres */
+const SURNOMS={WPEA:["MSCI World"],GOOGL:["Google"],META:["Facebook","Instagram","WhatsApp"],MCD:["McDo"],GLE:["SocGen"],LLY:["Lilly"],XOM:["Exxon"],RMS:["Hermes"],SX5E:["Stoxx 50"],FTSE:["Footsie"],SP500:["S&P500"],DOW:["Wall Street"],BRENT:["Brent","pétrole"],WTI:["WTI","pétrole"],"OR-G":["l’or","l'or"],ARGENT:["once d’argent","métal argent"]};
+let actuOuverte="";
+function articlesDe(d){
+ const noms=["OR-G","ARGENT","BRENT","WTI"].includes(d.t)?SURNOMS[d.t]:[d.n.replace(/ \(.*\)/,""),...(SURNOMS[d.t]||[])];
+ const motifs=noms.map(n=>new RegExp("(?<![\\p{L}\\p{N}])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}\\p{N}])","u"));
+ return ACTUS.filter(a=>motifs.some(m=>m.test(a.titre)));
+}
+function actuAction(d){
+ const l=articlesDe(d);
+ return `<details class="box actuAction" data-actu="${d.t}"${actuOuverte==d.t?" open":""}><summary>Actu (${l.length})</summary>${l.map(a=>`<a href="${texte(a.lien)}" target="_blank" rel="noopener">${texte(a.titre)}<small>${a.source}${a.t?" · "+date(a.t,{day:"numeric",month:"long"}):""}</small></a>`).join("")||"<p>Aucun article récent ne cite ce nom dans son titre.</p>"}</details>`;
+}
+document.addEventListener("click",e=>{const d=e.target.closest(".actuAction summary")?.parentElement;if(d)actuOuverte=d.open?"":d.dataset.actu});
 
 /* ---------- Portefeuille ---------- */
 function courbePortefeuille(pos){
