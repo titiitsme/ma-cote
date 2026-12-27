@@ -105,6 +105,14 @@ form.box .large{padding:9px}
 /* Actu d’une action */
 .actuAction a{display:block;color:#fff;text-decoration:none;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.4}
 .actuAction small{display:block;color:var(--mute)}
+/* Camembert et historique des paris */
+.box .donut{width:100%;max-width:340px;touch-action:manipulation;cursor:pointer}
+#histo{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:20px;background:#000b}
+#histo>div{width:100%;max-width:440px;max-height:75vh;overflow-y:auto;overscroll-behavior:contain;background:#000;border:1px solid var(--bleu);border-radius:22px;box-shadow:0 0 18px #4da3ff88;padding:16px}
+#histo h3{margin:0}
+#fermerHisto{float:right}
+#histo .ligne{padding:12px 0;border-bottom:1px solid var(--line)}
+#histo small{display:block;color:var(--mute)}
 /* Cœur */
 #coeur{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:#000c;pointer-events:none}
 #coeur svg{width:75%;max-width:320px;fill:#ff1f4b;filter:drop-shadow(0 0 25px #ff1f4b)}
@@ -216,7 +224,7 @@ function camembert(pos){
  let debut=0;
  const parts=pos.map((d,i)=>({t:d.t,p:st.pos[d.t].q*dernierEuros(d)/total*100,c:`hsl(${(210+i*137.5)%360} 85% 60%)`}));
  const arcs=parts.map(x=>{const arc=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${x.c}" stroke-width="8" stroke-dasharray="${x.p} ${100-x.p}" stroke-dashoffset="${25-debut}"/>`;debut+=x.p;return arc}).join("");
- return `<div class="box"><b>Répartition</b><svg class="donut" viewBox="0 0 42 42" role="img" aria-label="Répartition du portefeuille">${arcs}</svg><div class="legende">${parts.map(x=>`<span><i style="background:${x.c}"></i>${x.t} ${nombre(x.p,1)} %</span>`).join("")}</div></div>`;
+ return `<div class="box"><b>Répartition</b><svg class="donut" data-parts='${JSON.stringify(parts.map((x,i)=>[x.p,st.pos[pos[i].t].q*dernierEuros(pos[i])]))}' viewBox="-14 -5 70 52" role="img" aria-label="Répartition du portefeuille">${arcs}</svg><div class="legende">${parts.map(x=>`<span><i style="background:${x.c}"></i>${x.t} ${nombre(x.p,1)} %</span>`).join("")}</div></div>`;
 }
 function stats(){
  const finis=st.bets.filter(p=>p.fini&&p.res!="remboursé").sort((a,b)=>a.fini.localeCompare(b.fini));
@@ -303,7 +311,8 @@ function courbePortefeuille(pos){
  const valeurs=jours.map((_,k)=>series.reduce((s,x)=>s+x[k],0));
  const paye=pos.reduce((s,d)=>s+st.pos[d.t].q*st.pos[d.t].a,0);
  const g=graphe(valeurs,i=>date(jours[i]*86400,{month:"short",year:"2-digit"}),"€",paye);
- return `<div class="box"><b>Évolution sur la période</b>${g.html}<small>Pointillés : ce que tu as payé</small></div>`;
+ courbeP={g,valeurs,jours};
+ return `<div class="box" id="courbe"><b>Évolution sur la période</b>${g.html}<div class="tip">Glisse ton doigt sur la courbe</div><small>Pointillés : ce que tu as payé</small></div>`;
 }
 function vuePortefeuille(v){
  const pos=D.filter(d=>st.pos[d.t]);
@@ -333,12 +342,58 @@ function resoudre(){
 }
 function blocParis(d){
  let h=`<div class="box">Paris · <b class="solde">${st.coins}</b><span class="piece"></span>`;
- if(!d)return h+stats()+(st.bets.slice(-10).reverse().map(p=>`<div class="histo" data-voir="${p.t}">${p.t} ${p.sens=="haut"?"▲":"▼"} : ${p.fini?p.res+(p.res=="gagné"?" (+2 pièces)":""):"en cours"}</div>`).join("")||"<p>Aucun pari. Ouvre une action pour jouer.</p>")+`<button class="large" data-plus>+ 100 pièces</button></div>`;
+ if(!d)return h+stats()+st.bets.filter(p=>!p.fini).map(p=>`<div class="histo" data-voir="${p.t}">${p.t} ${p.sens=="haut"?"▲ hausse":"▼ baisse"} : en cours</div>`).join("")+`<div class="histo" data-historique>Historique des paris</div><button class="large" data-plus>+ 100 pièces</button></div>`;
  const p=enCours(d.t);
  if(p)h+=`<p>Pari en cours : ${p.sens=="haut"?"▲ hausse":"▼ baisse"}. Résultat après la prochaine séance.</p>${dejaCommence(p)?"":`<button class="large" data-annuler>Annuler le pari</button>`}`;
  else h+=`<p>À la prochaine séance, ${d.n} va…</p><div class="choix">${bouton('data-sens="haut"',"▲",choix=="haut")}${bouton('data-sens="bas"',"▼",choix=="bas")}</div><button class="large" data-valider ${!choix||st.coins<1?"disabled":""}>Valider (1 pièce)</button>`;
  return h+"</div>";
 }
+
+/* ---------- Gestes sur le portefeuille ---------- */
+let courbeP=null;
+function toucherCourbe(){
+ const svg=$("#courbe svg");if(!svg)return;
+ const {g,valeurs,jours}=courbeP;
+ svg.insertAdjacentHTML("beforeend",`<line y1="12" y2="162" style="stroke:#fff;display:none"/><circle r="5" style="fill:#fff;display:none"/>`);
+ const point=svg.lastElementChild,trait=point.previousElementSibling;
+ const montrer=e=>{
+  const c=svg.getBoundingClientRect(),i=Math.max(0,Math.min(g.n,Math.round(((e.clientX-c.left)/c.width*320-52)/262*g.n)));
+  trait.setAttribute("x1",g.X(i));trait.setAttribute("x2",g.X(i));
+  point.setAttribute("cx",g.X(i));point.setAttribute("cy",g.Y(valeurs[i]));
+  trait.style.display=point.style.display="";
+  $("#courbe .tip").textContent=date(jours[i]*86400)+" · "+prix(valeurs[i]);
+ };
+ svg.addEventListener("pointerdown",montrer);svg.addEventListener("pointermove",montrer);
+}
+/* Toucher une part du camembert affiche son montant ; toucher ailleurs l’efface */
+document.addEventListener("click",e=>{
+ $("#montant")?.remove();
+ const svg=e.target.closest(".donut");if(!svg)return;
+ const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ const x=pt.x-21,y=pt.y-21,r=Math.hypot(x,y);
+ if(r<11||r>21)return;
+ const vise=(Math.atan2(x,-y)/(2*Math.PI)+1)%1*100;
+ let debut=0;
+ for(const [p,montant] of JSON.parse(svg.dataset.parts)){
+  if(vise<=debut+p+.01){
+   const a=(debut+p/2)/100*2*Math.PI,px=21+Math.sin(a)*22.5,py=21-Math.cos(a)*22.5;
+   const cote=Math.abs(Math.sin(a))<.3?"middle":Math.sin(a)>0?"start":"end";
+   svg.insertAdjacentHTML("beforeend",`<text id="montant" x="${px}" y="${py+1.2}" text-anchor="${cote}" style="fill:#ffd60a;font-size:3.6px;font-weight:600">${prix(montant)}</text>`);
+   return;
+  }
+  debut+=p;
+ }
+});
+
+/* ---------- Historique des paris (14 jours) ---------- */
+document.addEventListener("click",e=>{
+ if(e.target.id=="histo"||e.target.id=="fermerHisto")return $("#histo").remove();
+ if(!e.target.closest("[data-historique]"))return;
+ const limite=dateParis(Date.now()-14*864e5);
+ const jour=j=>date(Date.parse(j)/1000,{day:"numeric",month:"long"});
+ const l=st.bets.filter(p=>p.fini&&p.fini>=limite).sort((a,b)=>b.fini.localeCompare(a.fini));
+ document.body.insertAdjacentHTML("beforeend",`<div id="histo"><div role="dialog" aria-label="Historique des paris"><button id="fermerHisto">✕ Fermer</button><h3>Historique des paris</h3><p>Sur les 2 dernières semaines</p>${l.map(p=>`<div class="ligne"><b>${p.t}</b> · ${p.sens=="haut"?"▲ hausse":"▼ baisse"}<small>Parié le ${jour(p.le)}, résultat du ${jour(p.fini)}</small><span class="${p.res=="gagné"?"up":p.res=="perdu"?"down":""}">${p.res=="gagné"?"✓ Gagné":p.res=="perdu"?"✗ Perdu":"Remboursé"}</span></div>`).join("")||"<p>Aucun pari terminé sur cette période.</p>"}</div></div>`);
+});
 
 /* ---------- Affichage général ---------- */
 let retour=0;   /* position dans la liste, retrouvée après « Retour » */
@@ -351,6 +406,7 @@ function draw(){
  if(d)return vueFiche(v,d);
  vu="";
  tab=="Portefeuille"?vuePortefeuille(v):vueListe(v);
+ if(tab=="Portefeuille")toucherCourbe();
 }
 
 /* ---------- Bourses ouvertes ou fermées ---------- */
