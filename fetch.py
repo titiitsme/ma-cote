@@ -81,18 +81,23 @@ def lire_flux(url, source):
     return sorted(titres, key=lambda a: -a["t"])[:20]
 
 def actualites():
-    tout = []
+    """Pour chaque média : son flux direct ET Google Actualités, pour éviter un flux figé."""
+    tout, vus = [], set()
     for source, flux, site in SOURCES:
         secours = f"https://news.google.com/rss/search?q=bourse+site:{site}+when:7d&hl=fr&gl=FR&ceid=FR:fr"
+        titres = []
         for url in (flux, secours):
             try:
-                titres = lire_flux(url, source)
-                if titres:
-                    print(source, len(titres), "titres via", url)
-                    tout += titres
-                    break
+                lus = lire_flux(url, source)
+                print(source, len(lus), "titres, dernier :", time.strftime("%d/%m %H:%M", time.gmtime(lus[0]["t"])) if lus else "-", url)
+                titres += lus
             except Exception as e:
-                print("Erreur flux", source, e)
+                print("Erreur flux", source, url, e)
+        gardes = 0
+        for a in sorted(titres, key=lambda a: -a["t"]):
+            cle = a["titre"].split(" - ")[0].lower()
+            if cle not in vus and gardes < 30:
+                vus.add(cle); tout.append(a); gardes += 1
     return sorted(tout, key=lambda a: -a["t"])
 
 with open("data.json", "w") as f:
