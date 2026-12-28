@@ -224,7 +224,7 @@ function camembert(pos){
  let debut=0;
  const parts=pos.map((d,i)=>({t:d.t,p:st.pos[d.t].q*dernierEuros(d)/total*100,c:`hsl(${(210+i*137.5)%360} 85% 60%)`}));
  const arcs=parts.map(x=>{const arc=`<circle cx="21" cy="21" r="15.915" fill="none" stroke="${x.c}" stroke-width="8" stroke-dasharray="${x.p} ${100-x.p}" stroke-dashoffset="${25-debut}"/>`;debut+=x.p;return arc}).join("");
- return `<div class="box"><b>Répartition</b><svg class="donut" data-parts='${JSON.stringify(parts.map((x,i)=>[x.p,st.pos[pos[i].t].q*dernierEuros(pos[i])]))}' viewBox="-14 -5 70 52" role="img" aria-label="Répartition du portefeuille">${arcs}</svg><div class="legende">${parts.map(x=>`<span><i style="background:${x.c}"></i>${x.t} ${nombre(x.p,1)} %</span>`).join("")}</div></div>`;
+ return `<div class="box"><b>Répartition</b><svg class="donut" data-parts='${JSON.stringify(parts.map((x,i)=>[x.p,st.pos[pos[i].t].q*dernierEuros(pos[i]),x.c]))}' viewBox="-14 -5 70 52" role="img" aria-label="Répartition du portefeuille">${arcs}</svg><div class="legende">${parts.map(x=>`<span><i style="background:${x.c}"></i>${x.t} ${nombre(x.p,1)} %</span>`).join("")}</div></div>`;
 }
 function stats(){
  const finis=st.bets.filter(p=>p.fini&&p.res!="remboursé").sort((a,b)=>a.fini.localeCompare(b.fini));
@@ -374,11 +374,11 @@ document.addEventListener("click",e=>{
  if(r<11||r>21)return;
  const vise=(Math.atan2(x,-y)/(2*Math.PI)+1)%1*100;
  let debut=0;
- for(const [p,montant] of JSON.parse(svg.dataset.parts)){
+ for(const [p,montant,couleur] of JSON.parse(svg.dataset.parts)){
   if(vise<=debut+p+.01){
    const a=(debut+p/2)/100*2*Math.PI,px=21+Math.sin(a)*22.5,py=21-Math.cos(a)*22.5;
    const cote=Math.abs(Math.sin(a))<.3?"middle":Math.sin(a)>0?"start":"end";
-   svg.insertAdjacentHTML("beforeend",`<text id="montant" x="${px}" y="${py+1.2}" text-anchor="${cote}" style="fill:#ffd60a;font-size:3.6px;font-weight:600">${prix(montant)}</text>`);
+   svg.insertAdjacentHTML("beforeend",`<text id="montant" x="${px}" y="${py+1.2}" text-anchor="${cote}" style="fill:${couleur};font-size:3.6px;font-weight:600">${prix(montant)}</text>`);
    return;
   }
   debut+=p;
