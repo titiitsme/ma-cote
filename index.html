@@ -140,7 +140,7 @@ form.box .large{padding:9px}
 <p><b>Ma cote</b> est une appli de suivi boursier imaginée et dirigée par <b>Timao Hubert</b>, développée avec l’aide de l’IA (Claude).</p>
 <p>Ce projet a pour but de suivre simplement les cours, sans surplus d’informations, en rendant le marché plus accessible et ludique.</p>
 <p>Au programme : cours et graphiques, favoris, portefeuille, duel de courbes, paris en pièces virtuelles, actualités récentes, avec des liens externes vers Boursorama.</p>
-<p>Les actualités proviennent du Figaro et de franceinfo.</p>
+<p>Les actualités proviennent du Figaro et de franceinfo. Celles de chaque action viennent de divers médias via Google Actualités.</p>
 <p>Les cours viennent de Yahoo Finance et les obligations de FRED, récupérés automatiquement par un programme Python sur GitHub Actions. Ils peuvent avoir du retard.</p>
 <p><small>Projet personnel à but non lucratif. Ce n’est pas un conseil en investissement.</small></p>
 </details>
@@ -294,11 +294,12 @@ let actuOuverte="";
 function articlesDe(d){
  const noms=["OR-G","ARGENT","BRENT","WTI"].includes(d.t)?SURNOMS[d.t]:[d.n.replace(/ \(.*\)/,""),...(SURNOMS[d.t]||[])];
  const motifs=noms.map(n=>new RegExp("(?<![\\p{L}\\p{N}])"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?![\\p{L}\\p{N}])","u"));
- return ACTUS.filter(a=>motifs.some(m=>m.test(a.titre)));
+ const tout=[...(d.actus||[]),...ACTUS.filter(a=>motifs.some(m=>m.test(a.titre)))];
+ return [...new Map(tout.map(a=>[a.titre.toLowerCase(),a])).values()].sort((a,b)=>b.t-a.t).slice(0,8);
 }
 function actuAction(d){
  const l=articlesDe(d);
- return `<details class="box actuAction" data-actu="${d.t}"${actuOuverte==d.t?" open":""}><summary>Actu (${l.length})</summary>${l.map(a=>`<a href="${texte(a.lien)}" target="_blank" rel="noopener">${texte(a.titre)}<small>${a.source}${a.t?" · "+date(a.t,{day:"numeric",month:"long"}):""}</small></a>`).join("")||"<p>Aucun article récent ne cite ce nom dans son titre.</p>"}</details>`;
+ return `<details class="box actuAction" data-actu="${d.t}"${actuOuverte==d.t?" open":""}><summary>Actu (${l.length})</summary>${l.map(a=>`<a href="${texte(a.lien)}" target="_blank" rel="noopener">${texte(a.titre)}<small>${texte(a.source)}${a.t?" · "+date(a.t,{day:"numeric",month:"long"}):""}</small></a>`).join("")||"<p>Aucun article sur les 7 derniers jours.</p>"}</details>`;
 }
 document.addEventListener("click",e=>{const d=e.target.closest(".actuAction summary")?.parentElement;if(d)actuOuverte=d.open?"":d.dataset.actu});
 
