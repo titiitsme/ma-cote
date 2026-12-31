@@ -100,5 +100,34 @@ def actualites():
                 vus.add(cle); tout.append(a); gardes += 1
     return sorted(tout, key=lambda a: -a["t"])
 
+# Articles propres à chaque action (Google Actualités, 7 derniers jours)
+RECHERCHES = {"WPEA": "ETF MSCI World", "OR-G": "cours de l'or", "ARGENT": "cours de l'argent métal",
+              "BRENT": "pétrole Brent", "WTI": "pétrole WTI", "V": "Visa action", "F": "Ford action",
+              "MA": "Mastercard action", "OR": "L'Oréal action"}
+
+def actus_action(d):
+    nom = RECHERCHES.get(d["t"], '"' + d["n"].split(" (")[0] + '" bourse')
+    url = "https://news.google.com/rss/search?q=" + urllib.request.quote(nom + " when:7d") + "&hl=fr&gl=FR&ceid=FR:fr"
+    try:
+        trouves = []
+        for item in ET.fromstring(ouvrir(url).read()).iter("item"):
+            source = item.findtext("source", "Google Actualités")
+            titre = item.findtext("title", "").rsplit(" - ", 1)[0].strip()
+            lien = item.findtext("link", "").strip()
+            try: quand = int(parsedate_to_datetime(item.findtext("pubDate")).timestamp())
+            except Exception: quand = 0
+            if titre and lien.startswith("http"):
+                trouves.append({"titre": titre, "lien": lien, "source": source, "t": quand})
+        time.sleep(0.3)
+        return sorted(trouves, key=lambda a: -a["t"])[:6]
+    except Exception as e:
+        print("Erreur actus", d["t"], e)
+        return []
+
+for d in data:
+    if d["k"] != "Obligation":
+        d["actus"] = actus_action(d)
+print("Articles par action :", sum(len(d.get("actus", [])) for d in data))
+
 with open("data.json", "w") as f:
     json.dump({"maj": int(time.time()), "actions": data, "actus": actualites()}, f)
